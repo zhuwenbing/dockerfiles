@@ -17,6 +17,7 @@ RUN set -eux && \
     apk add --no-cache --virtual .build-deps \
         ${PHPIZE_DEPS} \
         linux-headers \
+        libtool \
         freetype-dev \
         libevent-dev \
         libjpeg-turbo-dev \
