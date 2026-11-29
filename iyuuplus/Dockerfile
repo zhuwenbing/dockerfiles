@@ -4,9 +4,12 @@ FROM php:$BASE_TAG_NAME
 
 LABEL maintainer="Mr. Chu"
 
+# PIE（PHP Installer for Extensions）已取代 PECL
+COPY --from=ghcr.io/php/pie:bin /pie /usr/local/bin/pie
+
 COPY entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
-ARG PECL_EVENT_VERSION=3.1.6
+ARG EVENT_VERSION=3.2.0
 
 RUN set -eux && \
     apk upgrade --update && \
@@ -22,6 +25,7 @@ RUN set -eux && \
         libxml2-dev \
         libzip-dev \
         openssl-dev \
+        unzip \
     && \
     # Configure and install PHP extensions
     docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp && \
@@ -44,8 +48,10 @@ RUN set -eux && \
         xml \
         zip \
     && \
-    # Install event extension (https://pecl.php.net/package/event)
-    pecl install event-${PECL_EVENT_VERSION} && \
+    # Install event extension via PIE (https://packagist.org/packages/osmanov/pecl-event)
+    pie install --skip-enable-extension "osmanov/pecl-event:${EVENT_VERSION}" \
+        --enable-event-sockets \
+        --with-event-openssl && \
     docker-php-ext-enable --ini-name zz-event.ini event && \
     # Remove build dependencies
     apk del .build-deps && \
