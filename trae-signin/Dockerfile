@@ -30,9 +30,10 @@ LABEL maintainer="zhuwenbing" \
 
 ENV TZ=Asia/Shanghai \
     SERVERCHAN_API=https://sctapi.ftqq.com \
-    SCHEDULE="10 8 * * *;10 16 * * *" \
+    SCHEDULE="10 10 * * *" \
     JITTER_MIN=60 \
     JITTER_MAX=840 \
+    SIGNIN_RETRY=2 \
     RUN_ONCE=0 \
     SIGNIN_BIN=/app/signin
 

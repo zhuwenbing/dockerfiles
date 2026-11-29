@@ -5,9 +5,10 @@ TRAE 每日签到镜像。签到程序来自 [trae-signin](https://github.com/zh
 ## 特性
 
 - 基于 trae-signin 源码编译，无第三方运行时依赖
-- 内置定时任务：默认北京时间 08:10 主签到、16:10 兜底
+- 内置定时任务：默认北京时间 10:10 每日签到
 - 签到前随机等待 1~15 分钟
-- 每日首次签到成功后，兜底任务自动跳过（不调用接口、不发通知）
+- 签到失败自动退避重试 2 次（`SIGNIN_RETRY` 可调）
+- 同一天重复执行会自动跳过（不调用接口、不发通知）
 - Server酱 / Bark 推送签到结果（配置哪个用哪个，可同时启用）
 - 支持 amd64 / arm64
 - token 刷新后自动写回挂载的凭证文件
@@ -93,9 +94,10 @@ services:
 | `SERVERCHAN_API` | `https://sctapi.ftqq.com` | 自定义端点，Server酱³ 可设为 `https://<uid>.push.ft07.com/send` |
 | `BARK_URL` | 空 | Bark 推送地址；不填则不推 Bark |
 | `TZ` | `Asia/Shanghai` | 容器时区，影响定时任务 |
-| `SCHEDULE` | `10 8 * * *;10 16 * * *` | 分号分隔的 cron 表达式 |
+| `SCHEDULE` | `10 10 * * *` | 分号分隔的 cron 表达式 |
 | `JITTER_MIN` | `60` | 随机延迟下限（秒） |
 | `JITTER_MAX` | `840` | 随机延迟上限（秒） |
+| `SIGNIN_RETRY` | `2` | 单次签到失败后的重试次数（含首次共 3 次请求） |
 | `RUN_ONCE` | `0` | 设为 `1` 时立即签到一次后退出 |
 | `AUTH_DIR` | `/app/auths` | 凭证目录 |
 | `TRAE_AUTH_JSON` | 空 | 首次启动注入单个账号凭证 |

@@ -41,6 +41,7 @@ umask 077
   echo "export BARK_URL='${BARK_URL:-}'"
   echo "export JITTER_MIN='${JITTER_MIN:-60}'"
   echo "export JITTER_MAX='${JITTER_MAX:-840}'"
+  echo "export SIGNIN_RETRY='${SIGNIN_RETRY:-2}'"
   echo "export SIGNIN_BIN='/app/signin'"
   echo "export AUTH_DIR='${AUTH_DIR}'"
 } > "$ENV_FILE"
@@ -53,8 +54,8 @@ if [ "${RUN_ONCE:-0}" = "1" ]; then
   exit $?
 fi
 
-# 容器内定时：默认北京时间 08:10 主签到、16:10 兜底
-SCHEDULE="${SCHEDULE:-10 8 * * *;10 16 * * *}"
+# 容器内定时：默认北京时间 10:10 每日签到（失败由程序内部重试）
+SCHEDULE="${SCHEDULE:-10 10 * * *}"
 : > /etc/crontabs/root
 printf '%s\n' "$SCHEDULE" | tr ';' '\n' | while IFS= read -r spec; do
   [ -n "$spec" ] || continue
