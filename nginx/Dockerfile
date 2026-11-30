@@ -8,7 +8,8 @@ FROM nginx:${VERSION}-alpine-slim AS builder
 # ENV BROTLI_VERSION=1.0.0rc \
 #    HEADERS_MORE_VERSION=0.33
 ENV HEADERS_MORE_VERSION=0.42 \
-    GEOIP2_VERSION=3.4
+    GEOIP2_VERSION=3.4 \
+    BROTLI_COMMIT=53e0fb55f250f48fe80c0ddbf6c0f7103cdbaae1
 
 # For latest build deps, see https://github.com/nginxinc/docker-nginx/blob/master/mainline/alpine/Dockerfile
 RUN set -ex && \
@@ -27,16 +28,24 @@ RUN set -ex && \
         bash \
         alpine-sdk \
         findutils \
+        gnupg \
         libmaxminddb-dev
 
 RUN set -exo pipefail && \
     cd /tmp && \
-    # git clone --branch v${BROTLI_VERSION} https://github.com/google/ngx_brotli.git && \
     git clone https://github.com/google/ngx_brotli.git && \
+    git -C ngx_brotli checkout ${BROTLI_COMMIT} && \
     git clone --branch v${HEADERS_MORE_VERSION} https://github.com/openresty/headers-more-nginx-module.git && \
     git clone --branch ${GEOIP2_VERSION} https://github.com/leev/ngx_http_geoip2_module.git && \
-    wget "https://nginx.org/download/nginx-${NGINX_VERSION}.tar.gz" \
-        -O - | tar -xzf -
+    export GNUPGHOME=/tmp/gnupg && mkdir -p "$GNUPGHOME" && chmod 700 "$GNUPGHOME" && \
+    for key in arut pluknet sb thresh; do \
+        wget -q -O - "https://nginx.org/keys/${key}.key" | gpg --batch --import; \
+    done && \
+    wget -q "https://nginx.org/download/nginx-${NGINX_VERSION}.tar.gz" && \
+    wget -q "https://nginx.org/download/nginx-${NGINX_VERSION}.tar.gz.asc" && \
+    gpg --batch --verify "nginx-${NGINX_VERSION}.tar.gz.asc" "nginx-${NGINX_VERSION}.tar.gz" && \
+    tar -xzf "nginx-${NGINX_VERSION}.tar.gz" && \
+    rm -rf "$GNUPGHOME" "nginx-${NGINX_VERSION}.tar.gz.asc"
 
 # Reuse same cli arguments as the nginx:alpine image used to build
 RUN set -euxo pipefail && \

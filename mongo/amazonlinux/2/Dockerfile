@@ -67,6 +67,10 @@ RUN set -euxo pipefail && \
     cd /tmp && \
     mkdir -p mongodb-linux-${ARCHITECTURE} && \
     curl -fsSLo mongodb.tgz "https://fastdl.mongodb.org/linux/mongodb-linux-${ARCHITECTURE}-amazon2-${MONGODB_VERSION}.tgz" && \
+    EXPECTED_SHA=$(curl -fsSL "https://fastdl.mongodb.org/linux/mongodb-linux-${ARCHITECTURE}-amazon2-${MONGODB_VERSION}.tgz.sha256" | awk '{print $1}') && \
+    ACTUAL_SHA=$(sha256sum mongodb.tgz | awk '{print $1}') && \
+    echo "MongoDB sha256: ${ACTUAL_SHA}" && \
+    [ -n "${EXPECTED_SHA}" ] && [ "${EXPECTED_SHA}" = "${ACTUAL_SHA}" ] && \
     tar xzf mongodb.tgz -C ./mongodb-linux-${ARCHITECTURE} --strip-components 1 && \
     cd mongodb-linux-${ARCHITECTURE}/bin && \
     mv mongod /usr/local/bin/ && \

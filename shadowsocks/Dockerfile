@@ -16,6 +16,7 @@ RUN set -eux && \
     cd /tmp && \
     git clone https://github.com/shadowsocks/shadowsocks-c.git && \
     cd shadowsocks-c && \
+    git checkout 50f1ae54f737aa66f8edba05bdbf7250ff7f8a60 && \
     git submodule update --init --recursive && \
     cmake . -DCMAKE_INSTALL_PREFIX=/usr/local -DBUILD_TESTING=OFF -DSS_BUILD_STATIC_LIBRARY=OFF -DSS_BUILD_SHARED_LIBRARY=OFF -DCMAKE_BUILD_TYPE=Release && \
     make -j$(getconf _NPROCESSORS_ONLN) && \
@@ -41,6 +42,8 @@ COPY --from=builder /usr/local/bin/ss-server /usr/local/bin/
 
 RUN set -eux && \
     apk upgrade --update && \
+    # scanelf 来自 pax-utils，单独安装用于探测运行时依赖
+    apk add --no-cache --virtual .scan-deps pax-utils && \
     # Runtime dependencies setup
     apk add --no-cache \
         ca-certificates \
@@ -50,6 +53,7 @@ RUN set -eux && \
             | awk '{ gsub(/,/, "\nso:", $2); print "so:" $2 }' \
             | sort -u) \
     && \
+    apk del .scan-deps && \
     # Clean
     rm -rf /var/cache/apk/* && \
     rm -rf /tmp/*
