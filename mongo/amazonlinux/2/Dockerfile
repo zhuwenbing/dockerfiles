@@ -18,12 +18,23 @@ COPY check.sh /usr/local/bin/docker-healthcheck.sh
 
 # MongoDB no longer serves "-latest" archives, so the exact patch version is
 # resolved from the download API first, with pinned fallbacks for every series.
+# Newer 8.0 patch releases (8.0.40+) no longer publish amazon2 archives, so an
+# auto-resolved version is only used when its tarball actually exists.
 # MONGODB_VERSION must not share the ARG name, otherwise the build frontend
 # replaces ${MONGO_VERSION} with the ARG value before the shell ever runs.
 RUN set -euxo pipefail && \
+    ARCHITECTURE= && \
+    if [ "$TARGETARCH" = "amd64" ] ; then ARCHITECTURE="x86_64" ; else ARCHITECTURE="aarch64" ; fi && \
     MONGODB_VERSION="${MONGO_VERSION}" && \
+    AUTO_VERSION=0 && \
     if [ -z "${MONGODB_VERSION}" ]; then \
+      AUTO_VERSION=1; \
       MONGODB_VERSION="$(curl -fsSL https://downloads.mongodb.org/current.json | grep -oE '"version": *"[0-9]+\.[0-9]+\.[0-9]+"' | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | grep "^${MONGO_BUILD_VERSION}\." | sort -V | tail -n 1)" || MONGODB_VERSION=""; \
+    fi; \
+    if [ "${AUTO_VERSION}" = "1" ] && [ -n "${MONGODB_VERSION}" ] && \
+       [ "$(curl -sS -o /dev/null -w '%{http_code}' -I "https://fastdl.mongodb.org/linux/mongodb-linux-${ARCHITECTURE}-amazon2-${MONGODB_VERSION}.tgz")" != "200" ]; then \
+      echo "amazon2 archive for ${MONGODB_VERSION} is unavailable, using pinned fallback"; \
+      MONGODB_VERSION=""; \
     fi; \
     if [ -z "${MONGODB_VERSION}" ]; then \
       case "${MONGO_BUILD_VERSION}" in \
@@ -62,8 +73,6 @@ RUN set -euxo pipefail && \
         tzdata \
     && \
     groupadd -r mongodb && useradd -r mongodb -g mongodb && \
-    ARCHITECTURE= && \
-    if [ "$TARGETARCH" = "amd64" ] ; then ARCHITECTURE="x86_64" ; else ARCHITECTURE="aarch64" ; fi && \
     cd /tmp && \
     mkdir -p mongodb-linux-${ARCHITECTURE} && \
     curl -fsSLo mongodb.tgz "https://fastdl.mongodb.org/linux/mongodb-linux-${ARCHITECTURE}-amazon2-${MONGODB_VERSION}.tgz" && \
